@@ -4,6 +4,10 @@
 .DS_Store
 .env
 
+# Google Scripts
+code.gs
+Admin.html
+
 # Docs
 GUIDE.md
 README.md
