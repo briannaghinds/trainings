@@ -443,7 +443,7 @@
     if (!d || typeof d !== "object") throw new Error("x");
     if (d.error === "cooldown") return startCooldown(Number(d.waitSeconds));
     if (d.error === "not_authorized") {
-      return feedback("This email isn't on the training roster. Contact your manager.", "bad", false);
+      return feedback("This email isn't authorized for this training. Contact your manager.", "bad", false);
     }
     if (d.error === "already_certified") {
       return feedback("You already received a certificate for this training today. Check your inbox and spam folder.", "warn", false);
@@ -487,6 +487,17 @@
 
   document.title = TRAINING_NAME + " training";
   $("review-slides-btn").hidden = !ALLOW_SLIDES_DURING_QUIZ;
+  if (typeof RESOURCE_ONLY !== "undefined" && RESOURCE_ONLY) {
+    document.body.classList.add("resource-only");
+    if ($("declination-form")) $("declination-form").hidden = true;
+    if ($("declination-print")) $("declination-print").hidden = true;
+    if ($("pdf-back-slides-btn")) $("pdf-back-slides-btn").hidden = true;
+    var resourceTimers = document.querySelectorAll("#pdf-step .timer-box");
+    for (var resourceTimer = 0; resourceTimer < resourceTimers.length; resourceTimer++) {
+      resourceTimers[resourceTimer].hidden = true;
+    }
+    showSection("pdf-step");
+  }
 
   // Server enforces its own cooldown; this only shows it nicely.
   function startCooldown(w) {

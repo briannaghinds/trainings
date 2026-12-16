@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <style>
+    :root{font:16px/1.5 Arial,sans-serif;color:#14231d;background:#f3f7f5}
+    *{box-sizing:border-box}body{margin:0}main{max-width:1100px;margin:0 auto;padding:24px}
+    h1,h2,h3{line-height:1.2}h1{margin-top:0}.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px}
+    .card{background:white;border:1px solid #c8d8d1;border-radius:8px;padding:20px;margin-bottom:16px}
+    label{display:block;font-weight:700;margin:14px 0 5px}
+    input,textarea,select{width:100%;font:inherit;padding:9px;border:1px solid #7b9389;border-radius:4px}
+    textarea{min-height:75px}button{font:inherit;font-weight:700;padding:10px 14px;border:1px solid #276443;border-radius:4px;background:white;color:#17452d;cursor:pointer}
+    button.primary{background:#276443;color:white}button:disabled{opacity:.55;cursor:wait}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.course{display:block;width:100%;text-align:left;margin:6px 0}
+    .question{border-top:1px solid #d5e0dc;padding:12px 0}.choice-row{display:grid;grid-template-columns:1fr 130px;gap:10px;align-items:end}
+    .status{padding:10px;background:#edf5f1;border-left:4px solid #276443;margin:12px 0}.status.error{background:#fff0ef;border-color:#a42920;color:#741a16}
+    .help{color:#40584c;font-size:.92rem}.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .check{display:flex;align-items:flex-start;gap:10px}.check input{width:24px;flex:none;margin-top:16px}.check label{margin-top:14px}
+    .table-scroll{overflow:auto}.reading-table{width:100%;border-collapse:collapse}.reading-table th,.reading-table td{text-align:left;padding:8px;border-bottom:1px solid #d5e0dc;vertical-align:top}.reading-table th{background:#edf5f1}
+    @media(max-width:700px){main{padding:12px}.layout{grid-template-columns:1fr}.choice-row{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<main>
+  <h1>Training admin</h1>
+  <p class="help">Create and publish training courses. Drafts and answer keys are stored in the private training spreadsheet.</p>
+  <p id="status" class="status" role="status">Loading your courses…</p>
+  <div class="layout">
+    <aside class="card">
+      <h2>Courses</h2>
+      <div id="course-list"></div>
+      <div class="toolbar"><button id="new-course" type="button">New course</button></div>
+    </aside>
+    <section>
+      <form id="course-form" class="card" hidden>
+        <h2 id="form-title">New course</h2>
+        <label for="slug">Course ID</label>
+        <input id="slug" required maxlength="60" pattern="[a-z0-9]+(-[a-z0-9]+)*" autocomplete="off">
+        <p class="help">Use lowercase letters, numbers, and hyphens. This becomes part of the course link.</p>
+        <label for="name">Training name</label>
+        <input id="name" required maxlength="100">
+        <label for="description">Short description</label>
+        <textarea id="description" required maxlength="300"></textarea>
+        <label for="slides">Google Slides deck link</label>
+        <input id="slides" type="url" placeholder="https://docs.google.com/presentation/d/…">
+        <p id="slide-source-note" class="help">For an existing image-based course, leave this blank to keep its current slides.</p>
+        <label for="slide-seconds">Minimum slide review time (seconds)</label>
+        <input id="slide-seconds" type="number" min="0" max="3600" step="1" value="180" required>
+        <label for="resource">Optional PDF resource link</label>
+        <input id="resource" type="url" placeholder="https://drive.google.com/file/d/…">
+        <p id="resource-source-note" class="help">For the existing Bloodborne reading, leave this blank to keep the current resource.</p>
+        <label for="resource-seconds">Minimum resource review time (seconds)</label>
+        <input id="resource-seconds" type="number" min="0" max="3600" step="1" value="0">
+        <div class="check"><input id="declination-required" type="checkbox"><label for="declination-required">Require the printable Hepatitis B declination form</label></div>
+        <p class="help">Certificates use the shared Google Slides template configured as <code>TPL_CERT</code>. It must contain <code>{{NAME}}</code>, <code>{{TRAINING}}</code>, and <code>{{DATE}}</code>. Share the training deck and optional PDF so trainees can view them.</p>
+
+        <h3>Quiz questions</h3>
+        <div id="questions"></div>
+        <div class="toolbar"><button id="add-question" type="button">Add question</button></div>
+        <div class="toolbar">
+          <button id="save" class="primary" type="submit">Save draft</button>
+          <button id="publish" type="button" hidden>Publish</button>
+          <button id="unpublish" type="button" hidden>Unpublish</button>
+        </div>
+      </form>
+    </section>
+  </div>
+  <section class="card">
+    <div class="toolbar"><h2>Daily training results</h2><button id="refresh-reports" type="button">Refresh</button></div>
+    <p class="help">Pass rate is passes divided by recorded quiz attempts. The summary contains no employee names or emails.</p>
+    <div class="table-scroll"><table class="reading-table"><thead><tr><th>Day</th><th>Training</th><th>Attempts</th><th>Passes</th><th>Fails</th><th>Pass rate</th></tr></thead><tbody id="daily-stats"></tbody></table></div>
+    <p id="daily-stats-empty" class="hint" hidden>No attempts recorded in the last 30 days.</p>
+  </section>
+  <section class="card">
+    <div class="toolbar"><h2>Certificate emails to retry</h2><button id="refresh-failures" type="button">Refresh</button></div>
+    <p class="help">Passed completions remain recorded even if delivery fails. Retry sends the same course certificate to the original trainee.</p>
+    <div class="table-scroll"><table class="reading-table"><thead><tr><th>Completed</th><th>Trainee</th><th>Email</th><th>Training</th><th>Attempts</th><th>Last error</th><th>Action</th></tr></thead><tbody id="failed-certificates"></tbody></table></div>
+    <p id="failed-certificates-empty" class="hint" hidden>No certificate delivery failures.</p>
+  </section>
+</main>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var dirty = false;
+  var nextQuestionId = 0;
+  var currentSlideImages = [];
+  var currentResourceUrl = "";
+  var status = function (message, isError) {
+    $("status").textContent = message;
+    $("status").className = "status" + (isError ? " error" : "");
+  };
+  function run(name, args, success) {
+    var runner = google.script.run.withSuccessHandler(success).withFailureHandler(function (error) {
+      status(error && error.message ? error.message : "The request failed. Please try again.", true);
+    });
+    runner[name].apply(runner, args || []);
+  }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+  function setText(el, text) { el.textContent = text; }
+  function fieldLabel(text, id) {
+    var label = document.createElement("label"); setText(label, text);
+    if (id) label.htmlFor = id;
+    return label;
+  }
+  function loadCourses(selectSlug) {
+    run("adminListCourses", [], function (courses) {
+      var list = $("course-list"); clear(list);
+      courses.forEach(function (course) {
+        var button = document.createElement("button");
+        button.type = "button"; button.className = "course";
+        setText(button, course.name + (course.published ? " — Published" : " — Draft"));
+        button.addEventListener("click", function () { showCourse(course); });
+        list.appendChild(button);
+      });
+      status(courses.length ? "Courses loaded." : "No courses yet. Create your first course.");
+      if (selectSlug) {
+        var selected = courses.filter(function (course) { return course.slug === selectSlug; })[0];
+        if (selected) showCourse(selected);
+      }
+    });
+  }
+  function newCourse() {
+    $("course-form").hidden = false;
+    $("form-title").textContent = "New course";
+    $("course-form").reset();
+    $("slug").disabled = false;
+    dirty = false;
+    currentSlideImages = [];
+    currentResourceUrl = "";
+    $("slide-source-note").textContent = "New courses need a Google Slides deck link.";
+    $("resource-source-note").textContent = "Optional: add a Google Drive PDF link.";
+    clear($("questions"));
+    addQuestion();
+    $("publish").hidden = true; $("unpublish").hidden = true;
+    $("slug").focus();
+  }
+  function showCourse(course) {
+    $("course-form").hidden = false;
+    $("form-title").textContent = course.name;
+    $("slug").value = course.slug; $("slug").disabled = true;
+    $("name").value = course.name; $("description").value = course.description;
+    $("slides").value = course.slidesFileId ? "https://docs.google.com/presentation/d/" + encodeURIComponent(course.slidesFileId) + "/edit" : "";
+    $("resource").value = course.resourceFileId ? "https://drive.google.com/file/d/" + encodeURIComponent(course.resourceFileId) + "/view" : "";
+    currentSlideImages = course.slideImages || [];
+    currentResourceUrl = course.resourceUrl || "";
+    $("slide-source-note").textContent = currentSlideImages.length
+      ? "This course uses its existing " + currentSlideImages.length + " hosted slides. Leave the deck link blank to keep them."
+      : "This course uses a Google Slides deck.";
+    $("resource-source-note").textContent = currentResourceUrl
+      ? "This course uses its existing Bloodborne reading. Leave the PDF link blank to keep it."
+      : "Optional: add a Google Drive PDF link.";
+    $("slide-seconds").value = course.slideSeconds; $("resource-seconds").value = course.resourceSeconds;
+    $("declination-required").checked = course.declinationRequired === true;
+    dirty = false;
+    clear($("questions"));
+    course.questions.forEach(addQuestion);
+    $("publish").hidden = course.published; $("unpublish").hidden = !course.published;
+  }
+  function addQuestion(question) {
+    question = question || { type: "mc", question: "", choices: [{text:""},{text:""},{text:""},{text:""}], answer: "A" };
+    var card = document.createElement("div"); card.className = "question";
+    var cardId = "question-" + nextQuestionId++;
+    var type = document.createElement("select"); type.id = cardId + "-type";
+    var typeLabel = fieldLabel("Question type", type.id);
+    [["mc","Multiple choice"],["open","Short answer"]].forEach(function (option) {
+      var item = document.createElement("option"); item.value = option[0]; setText(item, option[1]); type.appendChild(item);
+    });
+    type.value = question.type;
+    card.appendChild(typeLabel); card.appendChild(type);
+    var prompt = document.createElement("textarea"); prompt.id = cardId + "-prompt"; prompt.required = true; prompt.maxLength = 500; prompt.value = question.question || "";
+    var promptLabel = fieldLabel("Question", prompt.id);
+    card.appendChild(promptLabel); card.appendChild(prompt);
+    var content = document.createElement("div"); card.appendChild(content);
+    function renderType() {
+      clear(content);
+      if (type.value === "mc") {
+        var choices = question.type === "mc" && Array.isArray(question.choices) ? question.choices : [{text:""},{text:""},{text:""},{text:""}];
+        var correct = document.createElement("select"); correct.id = cardId + "-correct";
+        var correctLabel = fieldLabel("Correct answer", correct.id);
+        choices.forEach(function (_, index) {
+          var option = document.createElement("option"); option.value = String.fromCharCode(65 + index);
+          setText(option, "Choice " + option.value); correct.appendChild(option);
+        });
+        correct.value = question.answer || "A";
+        content.appendChild(correctLabel); content.appendChild(correct);
+        choices.forEach(function (choice, index) {
+          var input = document.createElement("input"); input.id = cardId + "-choice-" + index; input.value = choice.text || ""; input.maxLength = 300; input.required = true;
+          var label = fieldLabel("Choice " + String.fromCharCode(65 + index), input.id);
+          input.dataset.choice = String.fromCharCode(65 + index);
+          content.appendChild(label); content.appendChild(input);
+        });
+        content.dataset.correct = "mc";
+      } else {
+        var groups = document.createElement("textarea"); groups.id = cardId + "-groups";
+        var groupsLabel = fieldLabel("Expected concepts (one group per line; alternatives separated by commas)", groups.id);
+        groups.placeholder = "employer, company\\nprotective equipment, PPE";
+        groups.value = question.type === "open" && question.groups ? question.groups.map(function (g) { return g.join(", "); }).join("\\n") : "";
+        groups.required = true; content.appendChild(groupsLabel); content.appendChild(groups);
+        var none = document.createElement("input"); none.id = cardId + "-none"; none.value = question.type === "open" && question.none ? question.none.join(", ") : "";
+        var noneLabel = fieldLabel("Incorrect concepts to reject (optional, comma-separated)", none.id);
+        content.appendChild(noneLabel); content.appendChild(none);
+        var min = document.createElement("input"); min.id = cardId + "-min"; min.type = "number"; min.min = "1"; min.max = "500"; min.value = question.minWords || 3; min.required = true;
+        var minLabel = fieldLabel("Minimum words", min.id);
+        var max = document.createElement("input"); max.id = cardId + "-max"; max.type = "number"; max.min = "1"; max.max = "500"; max.value = question.maxWords || 150; max.required = true;
+        var maxLabel = fieldLabel("Maximum words", max.id);
+        content.appendChild(minLabel); content.appendChild(min); content.appendChild(maxLabel); content.appendChild(max);
+        content.dataset.correct = "open";
+      }
+    }
+    type.addEventListener("change", function () {
+      question = { type: type.value, question: prompt.value };
+      renderType();
+    });
+    renderType();
+    var remove = document.createElement("button"); remove.type = "button"; setText(remove, "Remove question");
+    remove.addEventListener("click", function () { card.parentNode.removeChild(card); });
+    card.appendChild(remove);
+    $("questions").appendChild(card);
+  }
+  function readQuestions() {
+    return Array.prototype.map.call($("questions").children, function (card) {
+      var prompt = card.querySelector("textarea").value.trim();
+      var content = card.querySelector(".question > div");
+      if (content.dataset.correct === "mc") {
+        var choices = Array.prototype.map.call(content.querySelectorAll("input[data-choice]"), function (input) {
+          return { id: input.dataset.choice, text: input.value.trim() };
+        });
+        return { type: "mc", question: prompt, choices: choices, answer: content.querySelector("select").value };
+      }
+      var textareas = content.querySelectorAll("textarea");
+      var inputs = content.querySelectorAll("input");
+      var groups = textareas[0].value.split(/\n/).map(function (line) {
+        return line.split(",").map(function (term) { return term.trim(); }).filter(Boolean);
+      }).filter(function (group) { return group.length; });
+      return {
+        type: "open", question: prompt, groups: groups,
+        none: inputs[0].value.split(",").map(function (term) { return term.trim(); }).filter(Boolean),
+        minWords: Number(inputs[1].value), maxWords: Number(inputs[2].value)
+      };
+    });
+  }
+  $("new-course").addEventListener("click", newCourse);
+  $("add-question").addEventListener("click", function () { addQuestion(); });
+  $("course-form").addEventListener("input", function () { dirty = true; });
+  $("course-form").addEventListener("change", function () { dirty = true; });
+  $("slides").addEventListener("input", function () { if ($("slides").value.trim()) currentSlideImages = []; });
+  $("resource").addEventListener("input", function () { if ($("resource").value.trim()) currentResourceUrl = ""; });
+  $("course-form").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var course = {
+      slug: $("slug").value, name: $("name").value, description: $("description").value,
+      slidesFileId: $("slides").value, resourceFileId: $("resource").value,
+      slideSeconds: Number($("slide-seconds").value), resourceSeconds: Number($("resource-seconds").value),
+      slideImages: currentSlideImages, resourceUrl: currentResourceUrl,
+      declinationRequired: $("declination-required").checked,
+      questions: readQuestions()
+    };
+    $("save").disabled = true; status("Saving course…");
+    run("adminSaveCourse", [course], function (result) {
+      $("save").disabled = false; dirty = false;
+      status("Course saved as a " + (result.course.published ? "published course." : "draft."));
+      loadCourses(course.slug);
+    });
+  });
+  $("publish").addEventListener("click", function () {
+    if (dirty) { status("Save your changes before publishing.", true); return; }
+    run("adminSetCoursePublished", [$("slug").value, true], function () {
+      status("Course published. It is now available from the employee training catalog.");
+      loadCourses($("slug").value);
+    });
+  });
+  $("unpublish").addEventListener("click", function () {
+    if (dirty && !window.confirm("Unpublishing will discard your unsaved edits. Continue?")) return;
+    run("adminSetCoursePublished", [$("slug").value, false], function () {
+      status("Course unpublished.");
+      loadCourses($("slug").value);
+    });
+  });
+  function loadReports() {
+    run("adminDailyStats", [], function (rows) {
+      clear($("daily-stats"));
+      rows.forEach(function (row) {
+        var tr = document.createElement("tr");
+        [row.day, row.trainingName, row.attempts, row.passes, row.fails, row.passRate + "%"].forEach(function (value) {
+          var td = document.createElement("td"); setText(td, String(value)); tr.appendChild(td);
+        });
+        $("daily-stats").appendChild(tr);
+      });
+      $("daily-stats-empty").hidden = rows.length > 0;
+    });
+    run("adminListFailedCertificates", [], function (rows) {
+      var tbody = $("failed-certificates"); clear(tbody);
+      rows.forEach(function (row) {
+        var tr = document.createElement("tr");
+        [row.date, row.name, row.email, row.training, row.attempts, row.error].forEach(function (value) {
+          var td = document.createElement("td"); setText(td, String(value)); tr.appendChild(td);
+        });
+        var action = document.createElement("td");
+        var retry = document.createElement("button"); retry.type = "button"; setText(retry, "Retry email");
+        retry.addEventListener("click", function () {
+          retry.disabled = true;
+          run("adminRetryCertificate", [row.submissionId], function (result) {
+            status(result.sent ? "Certificate email sent." : "Certificate retry failed: " + result.error, !result.sent);
+            loadReports();
+          });
+        });
+        action.appendChild(retry); tr.appendChild(action); tbody.appendChild(tr);
+      });
+      $("failed-certificates-empty").hidden = rows.length > 0;
+    });
+  }
+  $("refresh-reports").addEventListener("click", loadReports);
+  $("refresh-failures").addEventListener("click", loadReports);
+  loadReports();
+  loadCourses();
+})();
+</script>
+</body>
+</html>

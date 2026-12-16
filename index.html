@@ -10,16 +10,19 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="site-header"><nav aria-label="Trainings"><a href="./index.html" aria-current="page">Home</a><a href="hipaa/index.html">HIPAA</a><a href="bloodborne/index.html">Bloodborne Pathogen Awareness</a></nav></header>
+<header class="site-header"><nav aria-label="Trainings"><a href="./index.html" aria-current="page">Home</a></nav></header>
 <main>
 <section class="panel" aria-labelledby="home-h">
   <h1 id="home-h">Employee Training</h1>
   <p class="notice">You will enter your name and work email on each training. Do not enter patient information anywhere.</p>
-  <ul class="training-list">
-    <li><a href="hipaa/index.html">HIPAA Privacy</a><p>Slides, then a multiple-choice quiz.</p></li>
-    <li><a href="bloodborne/index.html">Bloodborne Pathogen Awareness</a><p>Slides and an exposure plan, then a short written quiz. You can look back at the slides while you answer.</p></li>
-  </ul>
+  <section id="managed-courses" aria-labelledby="courses-h">
+    <h2 id="courses-h">Available trainings</h2>
+    <p id="managed-courses-status" class="hint" role="status">Loading trainings…</p>
+    <ul id="managed-course-list" class="training-list"></ul>
+  </section>
 </section>
 </main>
+<script src="config.js"></script>
+<script src="catalog.js"></script>
 </body>
 </html>
