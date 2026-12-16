@@ -1,13 +1,21 @@
-// HIPAA training front end. State lives in memory only: no storage, cookies,
+// Training front end. State lives in memory only: no storage, cookies,
 // URL parameters, or logging of user data. All grading happens on the server.
 (function () {
   "use strict";
 
   var $ = function (id) { return document.getElementById(id); };
-  var SECTIONS = ["start", "slides", "quiz", "result"];
+  var SECTIONS = ["start", "slides", "pdf-step", "quiz", "result"];
+
+  var HAS_PDF = typeof PDF_PATH === "string" && PDF_PATH.trim().length > 0;
+  var PDF_SECONDS = (typeof PDF_MIN_VIEW_SECONDS === "number" && isFinite(PDF_MIN_VIEW_SECONDS) && PDF_MIN_VIEW_SECONDS > 0)
+    ? Math.floor(PDF_MIN_VIEW_SECONDS)
+    : 0;
 
   var user = null;            // { name, email } in memory only
   var slideIdx = 0, maxSeen = 0, deadline = 0, timerId = null, unlockAnnounced = false;
+  var pdfRemaining = PDF_SECONDS, pdfInitialized = false, pdfTimerId = null, pdfUnlockedAnnounced = false;
+  var declinationFormInitialized = false;
+  var returnSection = "quiz";
   var questions = [], inFlight = false, cooldownId = null, cooldownEnd = 0, retryFn = null;
 
   // ---------- helpers ----------
@@ -22,7 +30,10 @@
     return a;
   }
   function showSection(id) {
-    SECTIONS.forEach(function (s) { $(s).hidden = s !== id; });
+    SECTIONS.forEach(function (s) {
+      var el = $(s);
+      if (el) el.hidden = s !== id;
+    });
     window.scrollTo(0, 0);
     var h = $(id).querySelector("h1"); if (h) h.focus();
   }
@@ -63,6 +74,10 @@
     var u = validateStart();
     if (!u) return;
     user = u;
+    pdfRemaining = PDF_SECONDS;
+    pdfInitialized = false;
+    pdfUnlockedAnnounced = false;
+    declinationFormInitialized = false;
     startSlides(MIN_VIEW_SECONDS);
   });
 
@@ -70,6 +85,7 @@
   function startSlides(seconds) {
     slideIdx = 0; maxSeen = 0; unlockAnnounced = false;
     deadline = Date.now() + seconds * 1000;
+    setReviewMode(false, "quiz");
     showSection("slides");
     renderSlide();
     if (timerId) clearInterval(timerId);
@@ -96,13 +112,35 @@
   }
   function updateQuizBtn() {
     var timeDone = remaining() === 0, allSeen = maxSeen >= SLIDE_COUNT - 1;
-    $("quiz-btn").disabled = !(timeDone && allSeen);
+    var ready = timeDone && allSeen;
+    $("quiz-btn").disabled = !ready;
+    $("quiz-btn").hidden = HAS_PDF;
+    var pdfBtn = $("pdf-btn");
+    if (pdfBtn) pdfBtn.disabled = !ready;
+    var gateBox = $("pdf-gate-box");
+    if (gateBox) gateBox.hidden = !HAS_PDF || !allSeen || $("timer-box").hidden;
+    var timerLabel = $("slide-timer-label");
+    if (timerLabel && HAS_PDF) timerLabel.textContent = "Time remaining before required reading:";
+
     var hint = "";
-    if (!timeDone && !allSeen) hint = "The quiz unlocks when the timer reaches 0:00 and you have stepped through every slide.";
-    else if (!timeDone) hint = "Keep reviewing. The quiz unlocks when the timer reaches 0:00.";
-    else if (!allSeen) hint = "Step through all the slides with Next to unlock the quiz.";
+    if (!timeDone && !allSeen) {
+      hint = HAS_PDF
+        ? "The next step unlocks when the timer reaches 0:00 and you have stepped through every slide."
+        : "The quiz unlocks when the timer reaches 0:00 and you have stepped through every slide.";
+    } else if (!timeDone) {
+      hint = HAS_PDF
+        ? "Keep reviewing. The next step unlocks when the timer reaches 0:00."
+        : "Keep reviewing. The quiz unlocks when the timer reaches 0:00.";
+    } else if (!allSeen) {
+      hint = HAS_PDF
+        ? "Step through all the slides with Next to unlock the reading step."
+        : "Step through all the slides with Next to unlock the quiz.";
+    }
     $("slides-hint").textContent = hint;
-    if (timeDone && allSeen && !unlockAnnounced) { unlockAnnounced = true; announce("You can now take the quiz."); }
+    if (ready && !unlockAnnounced) {
+      unlockAnnounced = true;
+      announce(HAS_PDF ? "You can now open the required reading." : "You can now take the quiz.");
+    }
   }
   $("next-btn").addEventListener("click", function () {
     if (slideIdx < SLIDE_COUNT - 1) { slideIdx++; if (slideIdx > maxSeen) maxSeen = slideIdx; renderSlide(); }
@@ -111,7 +149,139 @@
     if (slideIdx > 0) { slideIdx--; renderSlide(); }
   });
   $("slide-img").addEventListener("error", function () { announce("This slide could not be loaded."); });
-  $("quiz-btn").addEventListener("click", function () { if (!$("quiz-btn").disabled) loadQuiz(); });
+
+  function advanceFromSlides() {
+    if (HAS_PDF && $("pdf-step")) openPdfStep();
+    else loadQuiz();
+  }
+  $("quiz-btn").addEventListener("click", function () {
+    if (!$("quiz-btn").disabled) advanceFromSlides();
+  });
+  if ($("pdf-btn")) {
+    $("pdf-btn").addEventListener("click", function () {
+      if (!$("pdf-btn").disabled) advanceFromSlides();
+    });
+  }
+
+  // Optional "look back at the slides" from the quiz or PDF step.
+  // The quiz section stays in the page, so typed answers are kept.
+  function setReviewMode(on, targetSection) {
+    if (targetSection) returnSection = targetSection;
+    $("timer-box").hidden = on;
+    var gateBox = $("pdf-gate-box");
+    if (gateBox) gateBox.hidden = on || !HAS_PDF;
+    $("back-to-quiz-btn").hidden = !on;
+    $("back-to-quiz-btn").textContent = returnSection === "pdf-step" ? "Back to reading" : "Back to quiz";
+  }
+  function startReview(targetSection) {
+    if (inFlight) return;
+    setReviewMode(true, targetSection || "quiz");
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    slideIdx = 0;
+    showSection("slides");
+    renderSlide();
+  }
+  $("review-slides-btn").addEventListener("click", function () { startReview("quiz"); });
+  if ($("pdf-back-slides-btn")) {
+    $("pdf-back-slides-btn").addEventListener("click", function () { startReview("pdf-step"); });
+  }
+  $("back-to-quiz-btn").addEventListener("click", function () {
+    if (returnSection === "pdf-step" && HAS_PDF && $("pdf-step")) openPdfStep();
+    else showSection("quiz");
+  });
+
+  // ---------- 2b. timed PDF step ----------
+  function pdfDone() {
+    return !HAS_PDF || pdfRemaining <= 0;
+  }
+  function declinationFormComplete() {
+    var form = $("declination-form");
+    if (!form) return true;
+    ["declination-name", "declination-job-title", "declination-signature"].forEach(function (id) {
+      var field = $(id);
+      field.setCustomValidity(field.value.trim() ? "" : "Please complete this field.");
+    });
+    return form.checkValidity();
+  }
+  function renderPdfGate() {
+    var cd = $("pdf-countdown");
+    if (cd) cd.textContent = fmt(Math.max(0, pdfRemaining));
+    var btn = $("to-questions-btn");
+    var done = pdfDone();
+    var formComplete = declinationFormComplete();
+    if (btn) btn.disabled = !done || !formComplete;
+    var printBtn = $("print-declination-btn");
+    if (printBtn) printBtn.disabled = !formComplete;
+    var hint = $("pdf-hint");
+    if (hint) {
+      if (!formComplete) {
+        hint.textContent = "Complete every field in the declination form to continue. Print the completed form for your workplace's signature and retention process.";
+      } else if (done) {
+        hint.textContent = "You have met the reading time requirement and completed the declination form. You can continue to the questions.";
+      } else {
+        hint.textContent = "Keep this reading open and this tab active until the timer reaches 0:00.";
+      }
+    }
+    if (done && formComplete && !pdfUnlockedAnnounced) {
+      pdfUnlockedAnnounced = true;
+      announce("You can now continue to the questions.");
+    }
+  }
+  function tickPdf() {
+    if (!HAS_PDF || !$("pdf-step") || $("pdf-step").hidden) return;
+    if (document.visibilityState !== "visible") {
+      renderPdfGate();
+      return;
+    }
+    if (pdfRemaining > 0) {
+      pdfRemaining = Math.max(0, pdfRemaining - 1);
+    }
+    renderPdfGate();
+    if (pdfRemaining <= 0 && pdfTimerId) {
+      clearInterval(pdfTimerId);
+      pdfTimerId = null;
+    }
+  }
+  function openPdfStep() {
+    if (!HAS_PDF || !$("pdf-step")) {
+      loadQuiz();
+      return;
+    }
+    if (!pdfInitialized) {
+      pdfRemaining = PDF_SECONDS;
+      pdfInitialized = true;
+    }
+    if (!declinationFormInitialized && $("declination-form")) {
+      $("declination-name").value = user ? user.name : "";
+      var today = new Date();
+      $("declination-date").value = today.getFullYear() + "-" + pad(today.getMonth() + 1) + "-" + pad(today.getDate());
+      declinationFormInitialized = true;
+    }
+    showSection("pdf-step");
+    renderPdfGate();
+    if (pdfRemaining > 0 && !pdfTimerId) {
+      pdfTimerId = setInterval(tickPdf, 1000);
+    }
+  }
+  document.addEventListener("visibilitychange", renderPdfGate);
+  if ($("declination-form")) {
+    $("declination-form").addEventListener("input", renderPdfGate);
+    $("declination-form").addEventListener("change", renderPdfGate);
+    $("print-declination-btn").addEventListener("click", function () {
+      var form = $("declination-form");
+      if (!form.reportValidity()) return;
+      $("print-declination-name").textContent = $("declination-name").value.trim();
+      $("print-declination-job-title").textContent = $("declination-job-title").value.trim();
+      $("print-declination-signature").textContent = $("declination-signature").value.trim();
+      $("print-declination-date").textContent = $("declination-date").value;
+      window.print();
+    });
+  }
+  if ($("to-questions-btn")) {
+    $("to-questions-btn").addEventListener("click", function () {
+      if (pdfDone() && declinationFormComplete()) loadQuiz();
+    });
+  }
 
   // ---------- 3. quiz ----------
   function feedback(msg, kind, showRetry, fn) {
@@ -138,6 +308,9 @@
         feedback("The quiz could not be loaded. Check your connection and try again.", "bad", true, loadQuiz);
       });
   }
+  function cleanAnswer(v, max) {
+    return String(v || "").replace(/[\u0000-\u001F\u007F<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  }
   function renderQuiz() {
     var list = $("quiz-list");
     clear(list);
@@ -147,42 +320,70 @@
       var fs = document.createElement("fieldset");
       fs.className = "q";
       var lg = document.createElement("legend");
+      lg.id = "lg" + orig;
       lg.appendChild(document.createTextNode((pos + 1) + ". " + q.question));
       var badge = document.createElement("span");
       badge.className = "badge";
       badge.textContent = "Answered";
       lg.appendChild(badge);
       fs.appendChild(lg);
-      shuffle(q.choices).forEach(function (c, k) {
-        var lab = document.createElement("label");
-        lab.className = "choice";
-        var inp = document.createElement("input");
-        inp.type = "radio";
-        inp.name = "q" + orig;          // orig = ORIGINAL question index
-        inp.value = c.id;               // ORIGINAL letter, not display position
-        inp.id = "q" + orig + "c" + k;
-        inp.addEventListener("change", function () {
-          var sibs = fs.querySelectorAll(".choice");
-          for (var s = 0; s < sibs.length; s++) sibs[s].classList.remove("selected");
-          lab.classList.add("selected");
-          fs.classList.add("answered");
+      if (q.type === "open") {
+        var max = Math.min(parseInt(q.maxLength, 10) || 500, 500);
+        var ta = document.createElement("textarea");
+        ta.id = "q" + orig;
+        ta.rows = 3;
+        ta.maxLength = max;
+        ta.autocomplete = "off";
+        ta.setAttribute("aria-labelledby", "lg" + orig);
+        ta.addEventListener("input", function () {
+          fs.classList.toggle("answered", cleanAnswer(ta.value, max).length > 0);
           updateSubmit();
         });
-        var span = document.createElement("span");
-        span.textContent = c.text;
-        lab.appendChild(inp);
-        lab.appendChild(span);
-        fs.appendChild(lab);
-      });
+        fs.appendChild(ta);
+        var h = document.createElement("p");
+        h.className = "hint";
+        h.textContent = "Answer in your own words. Do not include patient information.";
+        fs.appendChild(h);
+      } else {
+        shuffle(q.choices).forEach(function (c, k) {
+          var lab = document.createElement("label");
+          lab.className = "choice";
+          var inp = document.createElement("input");
+          inp.type = "radio";
+          inp.name = "q" + orig;          // orig = ORIGINAL question index
+          inp.value = c.id;               // ORIGINAL letter, not display position
+          inp.id = "q" + orig + "c" + k;
+          inp.addEventListener("change", function () {
+            var sibs = fs.querySelectorAll(".choice");
+            for (var x = 0; x < sibs.length; x++) sibs[x].classList.remove("selected");
+            lab.classList.add("selected");
+            fs.classList.add("answered");
+            updateSubmit();
+          });
+          var span = document.createElement("span");
+          span.textContent = c.text;
+          lab.appendChild(inp);
+          lab.appendChild(span);
+          fs.appendChild(lab);
+        });
+      }
       list.appendChild(fs);
     });
     updateSubmit();
   }
+  // Answers go out in ORIGINAL questions.json order: a letter (A-D) for choice
+  // questions, or the cleaned text for open questions. Grading is server-only.
   function collectAnswers() {
     var out = [];
     for (var i = 0; i < questions.length; i++) {
-      var sel = document.querySelector('input[name="q' + i + '"]:checked');
-      out.push(sel ? sel.value : null);
+      if (questions[i].type === "open") {
+        var ta = $("q" + i);
+        var v = ta ? cleanAnswer(ta.value, 500) : "";
+        out.push(v ? v : null);
+      } else {
+        var sel = document.querySelector('input[name="q' + i + '"]:checked');
+        out.push(sel ? sel.value : null);
+      }
     }
     return out;
   }
@@ -196,6 +397,8 @@
     inFlight = b;
     $("spinner").hidden = !b;
     $("retry-btn").disabled = b;
+    $("review-slides-btn").disabled = b;
+    if ($("pdf-back-slides-btn")) $("pdf-back-slides-btn").disabled = b;
     updateSubmit();
   }
 
@@ -204,6 +407,10 @@
     if (inFlight) return;
     var answers = collectAnswers();
     if (answers.indexOf(null) !== -1) return;
+    if (HAS_PDF && (!pdfDone() || !declinationFormComplete())) {
+      openPdfStep();
+      return;
+    }
     if (typeof SCRIPT_URL !== "string" || SCRIPT_URL.indexOf("https://") !== 0) {
       feedback("The training service is not set up yet. Contact your manager.", "bad", false);
       return;
@@ -213,7 +420,14 @@
     fetch(SCRIPT_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" }, // avoids a CORS preflight
-      body: JSON.stringify({ name: user.name, email: user.email, answers: answers, attested: true })
+      body: JSON.stringify({
+        training: TRAINING_ID,
+        name: user.name,
+        email: user.email,
+        answers: answers,
+        pdfCompleted: pdfDone(),
+        attested: true
+      })
     })
       .then(function (r) { return r.json(); })
       .then(function (d) { setBusy(false); handle(d); })
@@ -231,6 +445,15 @@
     if (d.error === "not_authorized") {
       return feedback("This email isn't on the training roster. Contact your manager.", "bad", false);
     }
+    if (d.error === "already_certified") {
+      return feedback("You already received a certificate for this training today. Check your inbox and spam folder.", "warn", false);
+    }
+    if (d.error === "daily_limit") {
+      return feedback("The daily certificate limit for this email has been reached. Contact your manager.", "bad", false);
+    }
+    if (d.error === "unknown_training") {
+      return feedback("This training is not available right now. Contact your manager.", "bad", false);
+    }
     if (d.error) {
       return feedback("Something went wrong on our side. Please try again.", "bad", true, submit);
     }
@@ -238,7 +461,7 @@
       var email = user.email;
       user = null; questions = [];
       if (d.emailed === true) {
-        showResult("Congratulations! Your certificate has been emailed to " + email +
+        showResult("Congratulations! Your " + TRAINING_NAME + " certificate has been emailed to " + email +
           ". Check your spam folder if you don\u2019t see it.", "ok", false);
       } else {
         showResult("Your passing result was recorded. If you do not receive your certificate within a few minutes, contact your manager.", "warn", false);
@@ -248,7 +471,7 @@
     if (d.passed === false) {
       var s = parseInt(d.score, 10), t = parseInt(d.total, 10);
       if (isNaN(s) || isNaN(t)) throw new Error("x");
-      return showResult("You scored " + s + " of " + t + ". 100% is required. Click Review the slides to complete a 2-minute review before retaking the quiz.", "bad", true);
+      return showResult("You scored " + s + " of " + t + ". 100% is required. Please review the slides again.", "bad", true);
     }
     throw new Error("x");
   }
@@ -261,6 +484,9 @@
     announce(msg);
   }
   $("review-btn").addEventListener("click", function () { startSlides(MIN_REVIEW_SECONDS_AFTER_FAIL); });
+
+  document.title = TRAINING_NAME + " training";
+  $("review-slides-btn").hidden = !ALLOW_SLIDES_DURING_QUIZ;
 
   // Server enforces its own cooldown; this only shows it nicely.
   function startCooldown(w) {
