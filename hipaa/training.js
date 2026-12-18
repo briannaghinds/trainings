@@ -1,5 +1,5 @@
 const TRAINING_ID = "hipaa";
-const TRAINING_NAME = "HIPAA Privacy";
+const TRAINING_NAME = "HIPAA Compliance";
 const SLIDE_COUNT = 9;
 const MIN_VIEW_SECONDS = 180;
 const MIN_REVIEW_SECONDS_AFTER_FAIL = 120;

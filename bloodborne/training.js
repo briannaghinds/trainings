@@ -1,5 +1,5 @@
 const TRAINING_ID = "bloodborne-awareness";
-const TRAINING_NAME = "Bloodborne Pathogen Awareness";
+const TRAINING_NAME = "Bloodborne Pathogens";
 const SLIDE_COUNT = 9;
 const MIN_VIEW_SECONDS = 180;
 const MIN_REVIEW_SECONDS_AFTER_FAIL = 120;
