@@ -214,21 +214,18 @@
     if (cd) cd.textContent = fmt(Math.max(0, pdfRemaining));
     var btn = $("to-questions-btn");
     var done = pdfDone();
-    var formComplete = declinationFormComplete();
-    if (btn) btn.disabled = !done || !formComplete;
+    if (btn) btn.disabled = !done;
     var printBtn = $("print-declination-btn");
-    if (printBtn) printBtn.disabled = !formComplete;
+    if (printBtn) printBtn.disabled = !declinationFormComplete();
     var hint = $("pdf-hint");
     if (hint) {
-      if (!formComplete) {
-        hint.textContent = "Complete every field in the declination form to continue. Print the completed form for your workplace's signature and retention process.";
-      } else if (done) {
-        hint.textContent = "You have met the reading time requirement and completed the declination form. You can continue to the questions.";
+      if (done) {
+        hint.textContent = "You have met the reading time requirement. You can continue to the questions.";
       } else {
         hint.textContent = "Keep this reading open and this tab active until the timer reaches 0:00.";
       }
     }
-    if (done && formComplete && !pdfUnlockedAnnounced) {
+    if (done && !pdfUnlockedAnnounced) {
       pdfUnlockedAnnounced = true;
       announce("You can now continue to the questions.");
     }
@@ -285,7 +282,7 @@
   }
   if ($("to-questions-btn")) {
     $("to-questions-btn").addEventListener("click", function () {
-      if (pdfDone() && declinationFormComplete()) loadQuiz();
+      if (pdfDone()) loadQuiz();
     });
   }
 
@@ -414,7 +411,7 @@
     if (Date.now() < cooldownEnd) return;
     var answers = collectAnswers();
     if (answers.indexOf(null) !== -1) return;
-    if (HAS_PDF && (!pdfDone() || !declinationFormComplete())) {
+    if (HAS_PDF && !pdfDone()) {
       openPdfStep();
       return;
     }

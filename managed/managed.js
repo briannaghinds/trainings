@@ -175,8 +175,7 @@
     openQuiz();
   });
   function declinationFormComplete() {
-    if (!course || !course.declinationRequired) return true;
-    return $("managed-declination-form").checkValidity();
+    return true;
   }
   function updateResourceGate() {
     $("to-quiz").disabled = resourceRemaining > 0 || !declinationFormComplete();
