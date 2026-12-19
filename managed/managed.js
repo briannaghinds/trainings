@@ -4,6 +4,7 @@
   var course = null, user = null, questions = [], inFlight = false, resourceCompleted = false;
   var slideRemaining = 0, resourceRemaining = 0, timerId = null;
   var slideIndex = 0, maxSlideSeen = -1;
+  var retrySeconds = 0, cooldownId = null, cooldownEnd = 0;
   var sectionIds = ["loading", "start", "slides", "resource-step", "quiz", "result"];
 
   function announce(message) { $("status").textContent = message; }
@@ -15,6 +16,11 @@
   }
   function pad(number) { return number < 10 ? "0" + number : String(number); }
   function format(seconds) { return Math.floor(seconds / 60) + ":" + pad(seconds % 60); }
+  function retrySlideSeconds(originalSeconds) {
+    var original = Number(originalSeconds);
+    if (!Number.isFinite(original) || original <= 0) return 0;
+    return Math.min(original, Math.max(30, Math.floor(original * 0.5)));
+  }
   function post(payload) {
     return fetch(SCRIPT_URL, {
       method: "POST",
@@ -44,6 +50,7 @@
       }
       course = data;
       questions = data.questions;
+      $("managed-retry-slides").hidden = true;
       document.title = data.name + " training";
       $("course-title").textContent = data.name;
       $("course-description").textContent = data.description;
@@ -91,8 +98,10 @@
     tick();
     if (step.remaining > 0) timerId = setInterval(tick, 1000);
   }
-  function openSlides() {
-    slideRemaining = course.slideSeconds;
+  function openSlides(seconds) {
+    slideRemaining = typeof seconds === "number" && Number.isFinite(seconds)
+      ? Math.max(0, seconds)
+      : course.slideSeconds;
     slideIndex = 0; maxSlideSeen = course.slideImages && course.slideImages.length ? 0 : -1;
     var hasImages = course.slideImages && course.slideImages.length > 0;
     $("slide-hint").textContent = hasImages
@@ -258,7 +267,7 @@
     var answers = collectAnswers();
     var answered = answers.filter(function (answer) { return answer !== null; }).length;
     $("answered-count").textContent = answered + " of " + questions.length + " answered";
-    $("submit").disabled = inFlight || answered !== questions.length;
+    $("submit").disabled = inFlight || answered !== questions.length || Date.now() < cooldownEnd;
   }
   function feedback(message, kind) {
     var box = $("quiz-feedback");
@@ -267,6 +276,7 @@
   }
   $("submit").addEventListener("click", function () {
     if (inFlight) return;
+    if (Date.now() < cooldownEnd) return;
     var answers = collectAnswers();
     if (answers.indexOf(null) !== -1) return;
     inFlight = true; $("spinner").hidden = false; updateSubmit(); feedback("", "");
@@ -290,6 +300,7 @@
     var message = "", kind = "bad";
     if (result.error === "cooldown") {
       message = "Please wait before trying again."; kind = "warn";
+      startCooldown(Number(result.waitSeconds));
     } else if (result.error === "not_authorized") {
       message = "This email isn't authorized for this training. Contact your manager.";
     } else if (result.error === "already_certified") {
@@ -307,10 +318,13 @@
       kind = result.emailed ? "ok" : "warn";
       user = null;
     } else if (result.passed === false && Number.isFinite(Number(result.score)) && Number.isFinite(Number(result.total))) {
-      message = "You scored " + result.score + " of " + result.total + ". 100% is required. Please review the training and try again.";
+      retrySeconds = retrySlideSeconds(course.slideSeconds);
+      message = "You scored " + result.score + " of " + result.total + ". 100% is required. Review the slides and retake the quiz.";
+      startCooldown(Number(result.waitSeconds));
     } else {
       message = "The training service returned an unexpected response. Contact your manager.";
     }
+    $("managed-retry-slides").hidden = result.passed !== false;
     if (result.passed === true || result.passed === false) {
       $("result-message").textContent = message;
       $("result-message").className = "feedback " + kind;
@@ -319,5 +333,33 @@
       feedback(message, kind);
     }
   }
+  function startCooldown(waitSeconds) {
+    var wait = Number(waitSeconds);
+    if (!Number.isFinite(wait) || wait < 1) wait = 180;
+    wait = Math.min(Math.floor(wait), 86400);
+    cooldownEnd = Date.now() + wait * 1000;
+    if (cooldownId) clearInterval(cooldownId);
+    function tick() {
+      var remaining = Math.ceil((cooldownEnd - Date.now()) / 1000);
+      if (remaining <= 0) {
+        clearInterval(cooldownId);
+        cooldownId = null;
+        feedback("");
+      } else {
+        feedback("Take your time. Please wait " + format(remaining) + " before submitting again.", "warn");
+      }
+      updateSubmit();
+    }
+    tick();
+    cooldownId = setInterval(tick, 1000);
+  }
+  $("managed-retry-slides").addEventListener("click", function () {
+    if (!course) return;
+    // Retry the slide deck while preserving the trainee and completed declination.
+    // Re-enter the resource timer so PDF/declination courses require review again.
+    resourceCompleted = false;
+    resourceRemaining = course.resourceSeconds;
+    openSlides(retrySeconds);
+  });
   loadCourse();
 })();

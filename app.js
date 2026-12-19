@@ -22,6 +22,12 @@
   function pad(n) { return n < 10 ? "0" + n : String(n); }
   function fmt(s) { return Math.floor(s / 60) + ":" + pad(s % 60); }
   function announce(msg) { $("status").textContent = msg; }
+  function retrySlideSeconds(originalSeconds) {
+    var original = Number(originalSeconds);
+    if (!Number.isFinite(original) || original <= 0) return 0;
+    var floored = Math.max(30, Math.floor(original * 0.5));
+    return Math.min(original, floored);
+  }
   function shuffle(a) {
     a = a.slice();
     for (var i = a.length - 1; i > 0; i--) {
@@ -405,6 +411,7 @@
   // ---------- 4. submit ----------
   function submit() {
     if (inFlight) return;
+    if (Date.now() < cooldownEnd) return;
     var answers = collectAnswers();
     if (answers.indexOf(null) !== -1) return;
     if (HAS_PDF && (!pdfDone() || !declinationFormComplete())) {
@@ -471,7 +478,8 @@
     if (d.passed === false) {
       var s = parseInt(d.score, 10), t = parseInt(d.total, 10);
       if (isNaN(s) || isNaN(t)) throw new Error("x");
-      return showResult("You scored " + s + " of " + t + ". 100% is required. Please review the slides again.", "bad", true);
+      startCooldown(Number(d.waitSeconds));
+      return showResult("You scored " + s + " of " + t + ". 100% is required. Review the slides and retake the quiz.", "bad", true);
     }
     throw new Error("x");
   }
@@ -483,7 +491,12 @@
     showSection("result");
     announce(msg);
   }
-  $("review-btn").addEventListener("click", function () { startSlides(MIN_REVIEW_SECONDS_AFTER_FAIL); });
+  $("review-btn").addEventListener("click", function () {
+    var reviewSeconds = Number.isFinite(Number(MIN_REVIEW_SECONDS_AFTER_FAIL))
+      ? Number(MIN_REVIEW_SECONDS_AFTER_FAIL)
+      : retrySlideSeconds(MIN_VIEW_SECONDS);
+    startSlides(reviewSeconds);
+  });
 
   document.title = TRAINING_NAME + " training";
   $("review-slides-btn").hidden = !ALLOW_SLIDES_DURING_QUIZ;
@@ -501,7 +514,7 @@
 
   // Server enforces its own cooldown; this only shows it nicely.
   function startCooldown(w) {
-    if (!isFinite(w) || w < 1) w = 60;
+    if (!isFinite(w) || w < 1) w = 180;
     w = Math.min(Math.floor(w), 86400);
     cooldownEnd = Date.now() + w * 1000;
     if (cooldownId) { clearInterval(cooldownId); cooldownId = null; }
