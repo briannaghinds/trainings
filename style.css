@@ -45,6 +45,29 @@ input[type=text],input[type=email]{width:100%;min-height:44px;padding:.5rem .7re
 .row{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;margin-top:1rem}
 .slide-frame{background:#dfe8e6;border:1px solid var(--line);aspect-ratio:16/9;display:flex}
 .slide-frame img{width:100%;height:100%;object-fit:contain;display:block}
+.reading{max-width:780px;margin:1.5rem auto;color:var(--ink)}
+.reading-header{padding-bottom:1rem;border-bottom:1px solid var(--line)}
+.reading h2{font-size:1.5rem;line-height:1.25;margin:0 0 .4rem}
+.reading h3{font-size:1.2rem;line-height:1.3;margin:1.75rem 0 .6rem}
+.reading h4{font-size:1.05rem;margin:1.2rem 0 .35rem}
+.reading p,.reading li{line-height:1.65}
+.reading li{margin:.35rem 0}
+.reading-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.75rem;margin:.75rem 0}
+.reading-details div{padding:.75rem;background:#f1f8f7;border-radius:4px}
+.reading-details dt{font-weight:700}
+.reading-details dd{margin:.2rem 0 0}
+.table-scroll{overflow-x:auto;margin:1rem 0;border:1px solid var(--line);border-radius:4px}
+.reading-table{width:100%;min-width:38rem;border-collapse:collapse;font-size:.95rem}
+.reading-table th,.reading-table td{padding:.65rem .75rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.reading-table th{background:#e8f1f0}
+.reading-table tr:last-child td{border-bottom:0}
+.process-steps{counter-reset:process}
+.process-steps li{padding:.5rem .75rem;border-left:3px solid var(--teal);background:#f1f8f7;list-style-position:inside}
+.declination{margin-top:2rem;padding:1.25rem;background:#f8faf9;border:2px solid var(--line);border-radius:6px}
+.declination h3{margin-top:0}
+.declination-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1rem}
+#declination-date{min-height:44px;padding:.5rem .7rem;font:inherit;color:var(--ink);background:#fff;border:2px solid #7e9591;border-radius:4px}
+#declination-print{display:none}
 .slide-meta{display:flex;gap:1rem;align-items:center;margin-top:.75rem;font-weight:600}
 progress{flex:1;height:12px;accent-color:var(--teal)}
 .timer-box{margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--line)}
@@ -67,4 +90,26 @@ legend{padding:0 .4rem;font-weight:600}
 .spinner{width:26px;height:26px;border:4px solid var(--line);border-top-color:var(--teal);border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spinner{animation-duration:2.4s}}
-@media (max-width:520px){main{padding:.75rem}.panel{padding:1rem}.btn{flex:1}}
+@media (max-width:520px){main{padding:.75rem}.panel{padding:1rem}.btn{flex:1}.declination-fields{grid-template-columns:1fr}}
+@media print{
+  @page{margin:18mm}
+  body *{visibility:hidden!important}
+  #declination-print,#declination-print *{visibility:visible!important}
+  #declination-print{display:block!important;position:absolute;left:0;top:0;width:100%;font:12pt/1.5 Georgia,"Times New Roman",serif;color:#000}
+  #declination-print h1{font-size:18pt}
+}
+.site-header nav{display:flex;flex-wrap:wrap;gap:.25rem;max-width:960px;margin:0 auto}
+.site-header a{display:inline-flex;align-items:center;min-height:44px;padding:0 .9rem;color:#fff;font-weight:600;text-decoration:none;border-radius:4px}
+.site-header a:hover{background:rgba(255,255,255,.14)}
+.site-header a[aria-current=page]{background:rgba(255,255,255,.2);text-decoration:underline;text-underline-offset:4px}
+.training-list{list-style:none;margin:0;padding:0}
+.training-list li{padding:1rem 0;border-top:1px solid var(--line)}
+.training-list a{font-size:1.2rem;font-weight:600;color:var(--teal-d)}
+.training-list p{margin:.25rem 0 0;color:var(--muted)}
+textarea{display:block;width:100%;min-height:88px;padding:.5rem .7rem;font:inherit;color:var(--ink);background:#fff;border:2px solid #7e9591;border-radius:4px;resize:vertical}
+.managed-frame{position:relative;width:100%;aspect-ratio:16/9;background:#dfe8e6;border:1px solid var(--line)}
+.managed-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+body.resource-only .site-header{display:none}
+body.resource-only main{padding:.5rem}
+body.resource-only #pdf-step{max-width:none;margin:0;border:0;padding:1rem}
+body.resource-only #pdf-step .declination,body.resource-only #pdf-step .timer-box,body.resource-only #pdf-step .row,body.resource-only #declination-print{display:none!important}

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://docs.google.com https://drive.google.com; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-header"><nav aria-label="Trainings"><a href="../index.html">Home</a></nav></header>
+<main>
+<div id="status" class="sr-only" role="status" aria-live="polite"></div>
+<section id="loading" class="panel" aria-labelledby="loading-h">
+  <h1 id="loading-h" tabindex="-1">Loading training…</h1>
+  <p id="load-message" class="hint">Please wait while we load the course.</p>
+  <button id="retry-load" type="button" class="btn" hidden>Try again</button>
+</section>
+<section id="start" class="panel" hidden>
+  <h1 id="course-title" tabindex="-1"></h1>
+  <p id="course-description"></p>
+  <p class="notice">We collect your name and work email to record training completion. Do not enter patient information anywhere.</p>
+  <div class="field"><label for="name">Full name</label><input id="name" type="text" maxlength="80" autocomplete="name" required></div>
+  <div class="field"><label for="email">Work email</label><input id="email" type="email" maxlength="120" autocomplete="email" required></div>
+  <div class="check"><input id="attest" type="checkbox" required><label for="attest">I am the person named above and I will complete this training and quiz myself.</label></div>
+  <button id="begin" class="btn primary" type="button" disabled>Begin training</button>
+</section>
+<section id="slides" class="panel wide" hidden>
+  <h1 id="slides-title" tabindex="-1">Training slides</h1>
+  <div id="slides-embed-wrap" class="managed-frame"><iframe id="slides-frame" title="Training slide deck" loading="lazy" allowfullscreen></iframe></div>
+  <div id="slides-images-wrap" hidden>
+    <div class="slide-frame"><img id="managed-slide-img" src="" alt=""></div>
+    <div class="slide-meta"><span id="managed-slide-count"></span><progress id="managed-progress" value="1" max="1" aria-label="Slide progress"></progress></div>
+    <div class="row"><button id="managed-back" type="button" class="btn">Back</button><button id="managed-next" type="button" class="btn primary">Next</button></div>
+  </div>
+  <div class="timer-box"><p>Minimum review time remaining: <strong id="slide-countdown" class="mono"></strong></p><p id="slide-hint" class="hint"></p>
+  <button id="to-resource" class="btn primary" type="button" disabled>Continue</button></div>
+</section>
+<section id="resource-step" class="panel wide" hidden>
+  <h1 id="resource-title" tabindex="-1">Required reading</h1>
+  <div class="managed-frame"><iframe id="resource-frame" title="Required PDF resource" loading="lazy"></iframe></div>
+  <section id="declination-section" class="declination" aria-labelledby="declination-title" hidden>
+    <h2 id="declination-title">Optional Hepatitis B Vaccine Declination Form</h2>
+    <p>I understand that due to my occupational exposure to blood or other potentially infectious materials, I may be at risk of acquiring Hepatitis B Virus (HBV) infection. I have been given the opportunity to be vaccinated with Hepatitis B vaccine, at no charge to myself. However, I decline Hepatitis B vaccination at this time. I understand that by declining this vaccine, I continue to be at risk of acquiring Hepatitis B, a serious disease. If in the future I continue to have occupational exposure to blood or other potentially infectious materials and I want to be vaccinated with Hepatitis B vaccine, I can receive the vaccination series at no charge to me.</p>
+    <p class="hint">This form is only for employees who choose to decline the vaccination. It is optional for the training and exam; it is not submitted or stored by the training site. Print it for your workplace's signature and retention process if applicable.</p>
+    <form id="managed-declination-form" autocomplete="off">
+      <div class="declination-fields">
+        <div class="field"><label for="declination-name">Employee name</label><input id="declination-name" type="text" maxlength="120"></div>
+        <div class="field"><label for="declination-job-title">Job title</label><input id="declination-job-title" type="text" maxlength="120"></div>
+        <div class="field"><label for="declination-signature">Signature (type your full name)</label><input id="declination-signature" type="text" maxlength="120"></div>
+        <div class="field"><label for="declination-date">Date</label><input id="declination-date" type="date"></div>
+      </div>
+      <button id="print-declination-btn" type="button" class="btn" disabled>Print completed form</button>
+    </form>
+  </section>
+  <section id="declination-print" aria-label="Printable Hepatitis B vaccine declination form" hidden>
+    <h1>Optional Hepatitis B Vaccine Declination Form</h1>
+    <p>I understand that due to my occupational exposure to blood or other potentially infectious materials, I may be at risk of acquiring Hepatitis B Virus (HBV) infection. I have been given the opportunity to be vaccinated with Hepatitis B vaccine, at no charge to myself. However, I decline Hepatitis B vaccination at this time. I understand that by declining this vaccine, I continue to be at risk of acquiring Hepatitis B, a serious disease. If in the future I continue to have occupational exposure to blood or other potentially infectious materials and I want to be vaccinated with Hepatitis B vaccine, I can receive the vaccination series at no charge to me.</p>
+    <p>Employee Name: <span id="print-declination-name"></span></p>
+    <p>Job Title: <span id="print-declination-job-title"></span></p>
+    <p>Signature: <span id="print-declination-signature"></span></p>
+    <p>Date: <span id="print-declination-date"></span></p>
+  </section>
+  <div class="timer-box"><p>Minimum reading time remaining: <strong id="resource-countdown" class="mono"></strong></p><p id="resource-hint" class="hint"></p>
+  <button id="to-quiz" class="btn primary" type="button" disabled>Continue to questions</button></div>
+</section>
+<section id="quiz" class="panel" hidden>
+  <h1 id="quiz-title" tabindex="-1">Quiz</h1>
+  <p class="hint">Answer every question. 100% is required to pass.</p>
+  <div id="quiz-list"></div><p id="answered-count" class="answered-count"></p>
+  <p id="quiz-feedback" class="feedback" hidden></p>
+  <div class="row"><button id="submit" class="btn primary" type="button" disabled>Submit answers</button><span id="spinner" class="spinner" hidden aria-hidden="true"></span></div>
+</section>
+<section id="result" class="panel" hidden>
+  <h1 tabindex="-1">Result</h1><p id="result-message" class="feedback"></p>
+  <button id="managed-retry-slides" class="btn primary" type="button" hidden>Review slides and retake quiz</button>
+</section>
+</main>
+<script src="../config.js"></script>
+<script src="managed.js"></script>
+</body>
+</html>

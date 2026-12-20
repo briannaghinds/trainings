@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; frame-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../legacy-redirect.js" data-training="bloodborne-awareness"></script>
+<title>Bloodborne Pathogen Awareness</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-header"><nav aria-label="Trainings"><a href="../index.html">Home</a><a href="../hipaa/index.html">HIPAA</a><a href="../bloodborne/index.html" aria-current="page">Bloodborne Pathogen Awareness</a></nav></header>
+<main>
+<div id="status" class="sr-only" role="status" aria-live="polite"></div>
+
+<section id="start" class="panel" aria-labelledby="start-h">
+  <h1 id="start-h" tabindex="-1">Bloodborne Pathogen Awareness</h1>
+  <p class="notice">We collect your name and work email to record training completion. Only authorized staff can view this record. Do not enter patient information anywhere.</p>
+  <div class="field">
+    <label for="name">Full name</label>
+    <input id="name" type="text" maxlength="80" autocomplete="name" required>
+  </div>
+  <div class="field">
+    <label for="email">Work email</label>
+    <input id="email" type="email" maxlength="120" autocomplete="email" required aria-describedby="email-hint">
+    <p id="email-hint" class="hint"></p>
+  </div>
+  <div class="check">
+    <input id="attest" type="checkbox" required>
+    <label for="attest">I am the person named above and I completed this training and quiz myself.</label>
+  </div>
+  <button id="begin-btn" type="button" class="btn primary" disabled>Begin training</button>
+</section>
+
+<section id="slides" class="panel wide" aria-labelledby="slides-h" hidden>
+  <h1 id="slides-h" tabindex="-1">Training Slides</h1>
+  <div class="slide-frame"><img id="slide-img" src="" alt=""></div>
+  <div class="slide-meta">
+    <span id="slide-count"></span>
+    <progress id="progress" value="1" max="1" aria-label="Slide progress"></progress>
+  </div>
+  <div class="row">
+    <button id="back-btn" type="button" class="btn">Back</button>
+    <button id="next-btn" type="button" class="btn primary">Next</button>
+    <button id="back-to-quiz-btn" type="button" class="btn primary" hidden>Back to quiz</button>
+  </div>
+    <div id="pdf-gate-box" class="timer-box" hidden>
+    <p id="pdf-slides-hint" class="hint"></p>
+    <button id="pdf-btn" type="button" class="btn primary" disabled>Read required PDF</button>
+  </div>
+  <div id="timer-box" class="timer-box">
+    <p><span id="slide-timer-label">Time remaining before the quiz:</span> <strong id="countdown" class="mono">3:00</strong></p>
+    <p id="slides-hint" class="hint"></p>
+    <button id="quiz-btn" type="button" class="btn primary" disabled>Take the quiz</button>
+  </div>
+</section>
+
+<section id="pdf-step" class="panel wide" aria-labelledby="pdf-h" hidden>
+  <h1 id="pdf-h" tabindex="-1">Required reading</h1>
+  <p class="hint">Read the exposure control plan and complete its required appendix before continuing.</p>
+  <article class="reading" aria-labelledby="plan-title">
+    <header class="reading-header">
+      <h2 id="plan-title">Bloodborne Pathogen Exposure Control Plan</h2>
+      <p>Safety Protocol for Clinic Settings</p>
+      <p><a href="bloodborne-exposure.pdf" target="_blank" rel="noopener">Open the original PDF</a></p>
+      <p>The PDF contains the declination form, so if you need to fill that out, use the link to print out that form.</p>
+    </header>
+
+    <section aria-labelledby="control-info-h">
+      <h3 id="control-info-h">Document Control Information</h3>
+      <dl class="reading-details">
+        <div><dt>Clinic Name</dt><dd>Rise With ABA</dd></div>
+        <div><dt>Effective Date</dt><dd>Dec 1, 2026</dd></div>
+        <div><dt>Annual Review Date</dt><dd>Dec 1, 2027</dd></div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="purpose-h">
+      <h3 id="purpose-h">Policy Statement &amp; Purpose</h3>
+      <p>Rise With ABA is committed to providing a safe and healthful environment for staff, clients, and visitors. This Bloodborne Pathogens Exposure Control Plan (ECP) is established to eliminate or minimize employee exposure to bloodborne pathogens and other potentially infectious materials (OPIM) in accordance with OSHA Standard 29 CFR 1910.1030 (&quot;Bloodborne Pathogens&quot;).</p>
+      <p>This plan applies to all employees who may anticipate exposure to human blood or other body fluids during the performance of their assigned duties in the ABA Clinic Setting.</p>
+    </section>
+
+    <section aria-labelledby="responsibilities-h">
+      <h3 id="responsibilities-h">Program Administration &amp; Responsibilities</h3>
+      <h4>Leadership</h4>
+      <p>HR, regional director, and general manager have overall responsibility for ECP implementation, maintaining required records, ensuring training is completed, and conducting annual plan reviews.</p>
+      <h4>Management</h4>
+      <p>Building leadership is responsible for ensuring necessary Personal Protective Equipment (PPE), engineering controls, and disposal supplies are stocked and accessible in their respective facilities. They ensure staff comply with the provisions of this plan.</p>
+      <h4>Employees</h4>
+      <p>Employees are responsible for following standard precautions, utilizing provided PPE, attending mandatory annual training, and reporting all exposure incidents immediately to their supervisor.</p>
+    </section>
+
+    <section aria-labelledby="exposure-h">
+      <h3 id="exposure-h">Exposure Determination</h3>
+      <p>OSHA requires employers to perform an exposure determination without regard to the use of Personal Protective Equipment.</p>
+      <h4>Category I: Universal Occupational Exposure</h4>
+      <p>All employees in these job classifications have occupational exposure to bloodborne pathogens during the performance of their standard duties:</p>
+      <div class="table-scroll" role="region" aria-label="Category I exposure classification" tabindex="0">
+        <table class="reading-table">
+          <thead><tr><th scope="col">Job Title</th><th scope="col">Department / Location</th><th scope="col">Primary Exposure Risk Factor</th></tr></thead>
+          <tbody><tr><td>BCBAs, RBT/BT, Managers, and HR</td><td>Clinical and Operational</td><td>Direct care of bleeding injuries, cleanup of blood, vomitus containing blood, biohazard waste disposal, and handling trash bags</td></tr></tbody>
+        </table>
+      </div>
+      <h4>Category II: Task-Based Occupational Exposure</h4>
+      <p>Some employees in these job classifications may experience occupational exposure while performing specific duties or emergency interventions:</p>
+      <div class="table-scroll" role="region" aria-label="Category II exposure classification" tabindex="0">
+        <table class="reading-table">
+          <thead><tr><th scope="col">Job Title</th><th scope="col">High-Risk Task / Condition</th><th scope="col">Specific Exposure Scenario</th></tr></thead>
+          <tbody><tr><td>BCBAs, RBT/BT, Managers, and HR</td><td>Direct client care &amp; behavioral support</td><td>Assisting with diapering, handling human bite wounds, breaking skin, and managing aggressive behaviors</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="precautions-h">
+      <h3 id="precautions-h">Universal and Standard Precautions</h3>
+      <p>All staff must adhere to Universal and Standard Precautions. Under standard precautions, all human blood and body fluids are treated as if known to be infectious for Human Immunodeficiency Virus (HIV), Hepatitis B Virus (HBV), Hepatitis C Virus (HCV), and other bloodborne pathogens.</p>
+      <p>In ABA clinic environments, standard precautions extend to blood, saliva contaminated with blood, human bites that break the skin, wound drainage, nasal discharge containing blood, and any unidentified body fluid spills.</p>
+    </section>
+
+    <section aria-labelledby="work-practice-h">
+      <h3 id="work-practice-h">Work Practice Controls</h3>
+      <p>Work practice controls are implemented to eliminate or minimize employee exposure in every therapy room, open area, bathrooms, and play area.</p>
+      <h4>Handwashing Facilities &amp; Antiseptic Cleaners</h4>
+      <ul>
+        <li>Accessible handwashing facilities equipped with running water, soap, and single-use paper towels are available in all offices, staff restrooms, custodial closets, therapy rooms, and main hallways.</li>
+        <li>When handwashing facilities are not immediately available, employees must use alcohol-based hand sanitizer or antiseptic wipes. Hands must be washed with soap and running water as soon as feasible thereafter.</li>
+      </ul>
+      <h4>Work Area Restrictions</h4>
+      <ul>
+        <li>Eating, drinking, applying cosmetics or lip balm, and handling contact lenses are strictly prohibited in areas where blood or OPIM may be present (e.g., treatment rooms, custodial waste storage areas).</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="ppe-h">
+      <h3 id="ppe-h">Personal Protective Equipment (PPE)</h3>
+      <h4>PPE Provision &amp; Accessibility</h4>
+      <p>The district provides appropriate PPE at no cost to employees. PPE is distributed to key locations including the clinic offices.</p>
+      <div class="table-scroll" role="region" aria-label="Personal protective equipment" tabindex="0">
+        <table class="reading-table">
+          <thead><tr><th scope="col">PPE Type</th><th scope="col">Target Application / Task</th><th scope="col">Primary Storage Location</th></tr></thead>
+          <tbody>
+            <tr><td>Disposable Nitrile Gloves</td><td>Nosebleeds, large-volume body fluid cleanup, severe trauma, diapering, and custodial spill cleanup</td><td>Clinic Office, Custodial Rooms</td></tr>
+            <tr><td>CPR Face Shields</td><td>Cardiopulmonary resuscitation emergency</td><td>Clinic Office, Custodial Rooms</td></tr>
+            <tr><td>Face Shields</td><td>Spray cleanup of body fluid spills, high-risk health procedures</td><td>Clinic Office, Custodial Rooms</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h4>PPE Usage &amp; Disposal Guidelines</h4>
+      <ul>
+        <li>Employees must inspect PPE prior to use and replace damaged or worn items.</li>
+        <li>Disposable gloves must be replaced as soon as practical when contaminated, torn, or punctured. Gloves must never be washed or reused.</li>
+        <li>Gloves and single-use PPE contaminated with blood must be removed carefully to avoid skin contact and disposed of in designated biohazard bags or heavy-duty trash receptacles.</li>
+        <li>Hands must be washed immediately upon removal of gloves or other protective equipment.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="housekeeping-h">
+      <h3 id="housekeeping-h">Housekeeping &amp; Regulated Waste Disposal</h3>
+      <h4>Decontamination Schedule &amp; Approved Disinfectants</h4>
+      <p>All equipment, environmental surfaces, and play structures must be cleaned and decontaminated after contact with blood or OPIM.</p>
+      <ul>
+        <li><strong>Approved Disinfectants:</strong> An EPA-registered tuberculocidal disinfectant or a freshly prepared 1:10 solution of household bleach (1 part bleach to 9 parts water, prepared every 24 hours) must be used.</li>
+        <li><strong>Routine Cleaning:</strong> Therapy tables, sink areas, toilet seats, and diaper changing pads must be disinfected daily and immediately following any contamination.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="vaccination-h">
+      <h3 id="vaccination-h">Hepatitis B Vaccination Program</h3>
+      <h4>Vaccine Availability &amp; Cost</h4>
+      <p>The Hepatitis B vaccine series is offered at no cost to all Category I and Category II employees, following mandatory BBP training.</p>
+      <h4>Vaccine Administration &amp; Protocol</h4>
+      <ul><li>The vaccine is administered under the supervision of a licensed physician or healthcare provider according to current U.S. Public Health Service guidelines.</li></ul>
+      <h4>Declination Process</h4>
+      <p>Employees who decline the Hepatitis B vaccination must sign the mandatory OSHA Declination Statement form. A copy of this form is retained in their confidential medical file.</p>
+    </section>
+
+    <section aria-labelledby="exposure-response-h">
+      <h3 id="exposure-response-h">Post-Exposure Evaluation and Follow-up</h3>
+      <p>An exposure incident is defined as a specific eye, mouth, other mucous membrane, non-intact skin, or parenteral contact with blood or OPIM resulting from the performance of an employee's duties.</p>
+      <h4>Immediate Exposure Action Steps</h4>
+      <ol>
+        <li><strong>Parenteral / Skin Exposure:</strong> Wash affected area thoroughly with soap and water for at least 5 minutes.</li>
+        <li><strong>Mucous Membrane Exposure:</strong> Flush eyes, nose, or mouth with copious amounts of water or saline for 15 minutes.</li>
+        <li><strong>Reporting:</strong> Immediately report the incident to the Building Principal and School Nurse. Complete the Incident Report Form within 24 hours.</li>
+      </ol>
+      <h4>Post-Exposure Medical Evaluation Procedure</h4>
+      <ol class="process-steps">
+        <li>Exposure incident occurs</li>
+        <li>Immediate first aid / flush</li>
+        <li>Report to supervisor &amp; manager</li>
+        <li>Referral to occupational health clinic</li>
+        <li>Exposed employee: confidential evaluation, baseline blood collection, post-exposure prophylaxis, and professional counseling</li>
+        <li>Source individual: document identity, seek consent for testing, and share results with employee's physician (subject to privacy laws)</li>
+      </ol>
+      <h4>Healthcare Professional's Written Opinion</h4>
+      <p>The employer will obtain and provide the employee with a copy of the evaluating healthcare professional's written opinion within 15 days of completion of the evaluation. The written opinion is limited strictly to:</p>
+      <ul>
+        <li>Documentation that the employee was informed of evaluation results and medical conditions resulting from the exposure requiring further treatment.</li>
+        <li>Documentation whether Hepatitis B vaccination is indicated and if the employee received such vaccination.</li>
+      </ul>
+      <p>All other medical findings or diagnoses remain strictly confidential between employee and physician.</p>
+    </section>
+
+    <section aria-labelledby="training-program-h">
+      <h3 id="training-program-h">Employee Training Program</h3>
+      <p>Training is mandatory for all Category I and Category II personnel prior to initial assignment and annually thereafter within 365 days.</p>
+      <p>Training elements include:</p>
+      <ul>
+        <li>OSHA 29 CFR 1910.1030 regulatory requirements.</li>
+        <li>Transmission modes of bloodborne diseases.</li>
+        <li>Location, availability, and proper use of PPE and engineering controls.</li>
+        <li>Emergency protocols for blood/body fluid spills in clinic settings.</li>
+        <li>Post-exposure reporting and medical evaluation workflow.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="recordkeeping-h">
+      <h3 id="recordkeeping-h">Recordkeeping</h3>
+      <h4>Medical Records</h4>
+      <ul>
+        <li>Kept strictly confidential and separate from general personnel files.</li>
+        <li>Maintained for the duration of employment.</li>
+        <li>Includes Hepatitis B vaccination status, declination forms, and post-exposure evaluation reports.</li>
+      </ul>
+      <h4>Training Records</h4>
+      <ul><li>Maintained for 3 years from the date training occurred.</li></ul>
+    </section>
+
+    <section aria-labelledby="plan-review-h">
+      <h3 id="plan-review-h">Plan Review &amp; Annual Evaluation Schedule</h3>
+      <p>This Exposure Control Plan is reviewed and updated at least annually and whenever necessary to reflect new or modified tasks, procedures, or job positions.</p>
+      <h4>Review Process Requirements</h4>
+      <ul><li><strong>Employee Input:</strong> The Plan Administrator solicits input from non-managerial staff (BCBAs and managers) regarding effective work practice controls.</li></ul>
+      <div class="table-scroll" role="region" aria-label="Annual evaluation schedule" tabindex="0">
+        <table class="reading-table">
+          <thead><tr><th scope="col">Evaluation Metric</th><th scope="col">Responsible Party</th><th scope="col">Schedule / Frequency</th></tr></thead>
+          <tbody>
+            <tr><td>Annual ECP Compliance Audit</td><td>HR / Safety Department</td><td>Every 12 months (Date)</td></tr>
+            <tr><td>Training Log Reconciliation</td><td>HR / Safety Department</td><td>Quarterly</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="declination" aria-labelledby="declination-h">
+      <h3 id="declination-h">Optional Hepatitis B Vaccine Declination Form</h3>
+      <p>I understand that due to my occupational exposure to blood or other potentially infectious materials, I may be at risk of acquiring Hepatitis B Virus (HBV) infection. I have been given the opportunity to be vaccinated with Hepatitis B vaccine, at no charge to myself. However, I decline Hepatitis B vaccination at this time. I understand that by declining this vaccine, I continue to be at risk of acquiring Hepatitis B, a serious disease. If in the future I continue to have occupational exposure to blood or other potentially infectious materials and I want to be vaccinated with Hepatitis B vaccine, I can receive the vaccination series at no charge to me.</p>
+      <p class="hint">This form is only for employees who choose to decline the vaccination. It is optional for the training and exam; it is not submitted or stored by the training site. Print it for your workplace's signature and retention process if applicable.</p>
+      <form id="declination-form" autocomplete="off">
+        <div class="declination-fields">
+          <div class="field"><label for="declination-name">Employee Name</label><input id="declination-name" type="text" maxlength="120"></div>
+          <div class="field"><label for="declination-job-title">Job Title</label><input id="declination-job-title" type="text" maxlength="120"></div>
+          <div class="field"><label for="declination-signature">Signature (type your full name)</label><input id="declination-signature" type="text" maxlength="120"></div>
+          <div class="field"><label for="declination-date">Date</label><input id="declination-date" type="date"></div>
+        </div>
+        <button id="print-declination-btn" type="button" class="btn" disabled>Print completed form</button>
+      </form>
+    </section>
+  </article>
+  <section id="declination-print" aria-label="Printable Hepatitis B vaccine declination form">
+    <h1>Optional Hepatitis B Vaccine Declination Form</h1>
+    <p>I understand that due to my occupational exposure to blood or other potentially infectious materials, I may be at risk of acquiring Hepatitis B Virus (HBV) infection. I have been given the opportunity to be vaccinated with Hepatitis B vaccine, at no charge to myself. However, I decline Hepatitis B vaccination at this time. I understand that by declining this vaccine, I continue to be at risk of acquiring Hepatitis B, a serious disease. If in the future I continue to have occupational exposure to blood or other potentially infectious materials and I want to be vaccinated with Hepatitis B vaccine, I can receive the vaccination series at no charge to me.</p>
+    <p>Employee Name: <span id="print-declination-name"></span></p>
+    <p>Job Title: <span id="print-declination-job-title"></span></p>
+    <p>Signature: <span id="print-declination-signature"></span></p>
+    <p>Date: <span id="print-declination-date"></span></p>
+  </section>
+  <div class="row">
+    <button id="pdf-back-slides-btn" type="button" class="btn">Back to slides</button>
+  </div>
+  <div class="timer-box">
+    <p>Time remaining before questions unlock: <strong id="pdf-countdown" class="mono">2:00</strong></p>
+    <p id="pdf-hint" class="hint"></p>
+    <button id="to-questions-btn" type="button" class="btn primary" disabled>Continue to questions</button>
+  </div>
+</section>
+
+<section id="quiz" class="panel" aria-labelledby="quiz-h" hidden>
+  <h1 id="quiz-h" tabindex="-1">Quiz</h1>
+  <p class="hint">Answer every question. 100% is required to pass.</p>
+  <div class="row"><button id="review-slides-btn" type="button" class="btn" hidden>Review the slides</button></div>
+  <div id="quiz-list"></div>
+  <p id="answered-count" class="answered-count"></p>
+  <p id="quiz-feedback" class="feedback" hidden></p>
+  <div class="row">
+    <button id="submit-btn" type="button" class="btn primary" disabled>Submit answers</button>
+    <span id="spinner" class="spinner" hidden aria-hidden="true"></span>
+    <button id="retry-btn" type="button" class="btn" hidden>Retry</button>
+  </div>
+</section>
+
+<section id="result" class="panel" aria-labelledby="result-h" hidden>
+  <h1 id="result-h" tabindex="-1">Result</h1>
+  <p id="result-msg" class="feedback"></p>
+  <button id="review-btn" type="button" class="btn primary" hidden>Review the slides</button>
+</section>
+</main>
+
+<script src="../config.js"></script>
+<script src="training.js"></script>
+<script src="../app.js"></script>
+</body>
+</html>

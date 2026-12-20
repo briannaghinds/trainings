@@ -3,8 +3,13 @@
 *key*
 .DS_Store
 .env
+
+# Google Scripts
 code.gs
+Admin.html
+dump/
 
 # Docs
 GUIDE.md
 README.md
+TODO.md
